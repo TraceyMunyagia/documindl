@@ -15,7 +15,10 @@ final class InvoiceIndexQuery
 
     public const array SHOW = ['awaiting', 'overdue', 'week', 'month'];
 
-    /** @param array<string, mixed> $input untrusted values from the URL */
+    /**
+     * @param  array<string, mixed>  $input  untrusted values from the URL
+     * @return Builder<Invoice>
+     */
     public function build(array $input): Builder
     {
         $search = mb_substr(trim((string) ($input['search'] ?? '')), 0, 100);

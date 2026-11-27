@@ -37,7 +37,7 @@ final readonly class DuplicateCriteria
             $invoice->invoice_number,
             $invoice->total_cents,
             $invoice->currency,
-            $invoice->issue_date?->toDateTimeImmutable(),
+            $invoice->issue_date->toDateTimeImmutable(),
         );
     }
 }

@@ -64,7 +64,7 @@ final class DuplicateFinder
             && $invoice->total_cents === $criteria->totalCents
             && ($criteria->currency === null || $criteria->currency === $invoice->currency);
 
-        $daysApart = $criteria->issueDate !== null && $invoice->issue_date !== null
+        $daysApart = $criteria->issueDate !== null
             ? (int) abs(CarbonImmutable::instance($criteria->issueDate)->startOfDay()
                 ->diffInDays(CarbonImmutable::parse($invoice->issue_date->toDateString())))
             : null;

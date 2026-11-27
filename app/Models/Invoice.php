@@ -33,6 +33,12 @@ use Illuminate\Support\Carbon;
  * @property Money|null $total
  * @property Money|null $tax
  * @property InvoiceStatus $status
+ * @property InvoiceKind $kind
+ * @property string $supplier_key
+ * @property string $number_key
+ * @property PaymentMethod|null $payment_method
+ * @property string|null $payment_reference
+ * @property int|null $paid_by
  * @property int|null $approved_by
  * @property Carbon|null $approved_at
  * @property Carbon|null $paid_at
@@ -105,6 +111,7 @@ class Invoice extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function payer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paid_by');
@@ -138,10 +145,16 @@ class Invoice extends Model
             && $this->due_date->lt(($today ?? now())->startOfDay());
     }
 
-    /** Unpaid invoices nobody has approved yet. Receipts never need approval. */
+    /**
+     * Unpaid invoices nobody has approved yet. Receipts never need approval.
+     *
+     * @param  Builder<self>  $query
+     */
     public function scopeAwaitingApproval(Builder $query): void
     {
-        $query->outstanding()
+        $this->scopeOutstanding($query);
+
+        $query
             ->whereNull('approved_at')
             ->where('kind', InvoiceKind::Invoice->value);
     }

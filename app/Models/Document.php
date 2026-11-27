@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $extracted_text
  * @property string|null $summary
  * @property string|null $failure_reason
+ * @property int|null $duplicate_of_invoice_id
  * @property Carbon|null $processed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -108,6 +109,7 @@ class Document extends Model
         return $this->hasOne(Invoice::class);
     }
 
+    /** @return BelongsTo<Invoice, $this> */
     public function duplicateOf(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'duplicate_of_invoice_id');
