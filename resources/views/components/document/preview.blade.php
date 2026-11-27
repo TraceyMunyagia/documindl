@@ -14,7 +14,7 @@
         wire:ignore
         src="{{ route('documents.file', $document) }}"
         title="Preview of {{ $document->original_name }}"
-        class="h-[75vh] w-full rounded-xl border border-zinc-200 bg-white shadow-sm"
+        class="h-[55vh] w-full rounded-xl border border-zinc-200 bg-white shadow-sm lg:h-[75vh]"
     ></iframe>
 @elseif ($document->isImage())
     <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -22,7 +22,7 @@
             wire:ignore
             src="{{ route('documents.file', $document) }}"
             alt="Preview of {{ $document->original_name }}"
-            class="mx-auto max-h-[75vh] object-contain"
+            class="mx-auto max-h-[55vh] object-contain lg:max-h-[75vh]"
         >
     </div>
 @else

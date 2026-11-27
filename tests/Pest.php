@@ -157,3 +157,25 @@ function aiExtraction(Document $document, array $fields = [], array $overrides =
         'summary' => 'Invoice for paper and printer toner.',
     ], $overrides));
 }
+
+/**
+ * How many database queries the callback runs.
+ *
+ * actingAs() reuses one User object across requests, so relations loaded by an earlier
+ * request (e.g. currentBusiness) would be cached and skipped. Clearing them makes every
+ * measured request start like a real one, with a freshly loaded user.
+ */
+function countQueries(Closure $callback): int
+{
+    auth()->user()?->setRelations([]);
+
+    \Illuminate\Support\Facades\DB::flushQueryLog();
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+
+    $callback();
+
+    $count = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+
+    return $count;
+}

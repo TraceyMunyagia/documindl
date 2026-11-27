@@ -137,7 +137,7 @@ new #[Layout('layouts.documind')] #[Title('Team')] class extends Component
                                 class="rounded-lg border border-zinc-300 px-2 py-1 text-sm"
                                 aria-label="Role for {{ $member->name }}"
                             >
-                                @foreach ([BusinessRole::Manager, BusinessRole::Employee] as $option)
+                                @foreach ([\App\Enums\BusinessRole::Manager, \App\Enums\BusinessRole::Employee] as $option)
                                     <option value="{{ $option->value }}" @selected($option === $memberRole)>{{ $option->label() }}</option>
                                 @endforeach
                             </select>

@@ -162,12 +162,18 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
 
     <div class="grid gap-6 lg:grid-cols-5">
         <div class="lg:col-span-3">
+            <a
+                href="#review-form"
+                class="sr-only focus:not-sr-only focus:mb-2 focus:inline-block focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:shadow"
+            >
+                Skip to the review form
+            </a>
             <div class="lg:sticky lg:top-20">
-                <x-documents.preview :document="$document" />
+                <x-document.preview :document="$document" />
             </div>
         </div>
 
-        <form wire:submit="save" class="space-y-5 lg:col-span-2">
+        <form id="review-form" wire:submit="save" class="space-y-5 lg:col-span-2" aria-label="Review the extracted details">
             @if ($this->extraction?->summary)
                 <div class="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600 shadow-sm">
                     {{ $this->extraction->summary }}
@@ -201,7 +207,7 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
                     <div class="mt-2 grid grid-cols-2 gap-2">
                         @foreach ([\App\Enums\DocumentType::Invoice, \App\Enums\DocumentType::Receipt] as $option)
                             <label @class([
-                                'flex cursor-pointer flex-col rounded-lg border px-3 py-2 text-sm',
+                                'flex cursor-pointer flex-col rounded-lg border px-3 py-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 has-[:focus-visible]:ring-offset-2',
                                 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500' => $form->type === $option->value,
                                 'border-zinc-300 hover:bg-zinc-50' => $form->type !== $option->value,
                             ])>
@@ -319,7 +325,7 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                 @if ($this->nextDocumentId)
                     <button
                         type="button"
@@ -346,11 +352,28 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
                     </button>
                 @endif
 
-                <div class="relative ml-auto" x-data="{ open: false }" @click.outside="open = false">
-                    <button type="button" @click="open = ! open" class="text-sm text-zinc-500 hover:text-zinc-900">
+                <div
+                    class="relative ml-auto"
+                    x-data="{ open: false }"
+                    @click.outside="open = false"
+                    @keydown.escape.window="open = false"
+                >
+                    <button
+                        type="button"
+                        @click="open = ! open"
+                        :aria-expanded="open.toString()"
+                        aria-haspopup="true"
+                        class="text-sm text-zinc-500 hover:text-zinc-900"
+                    >
                         Not an invoice or receipt?
                     </button>
-                    <div x-show="open" x-cloak x-transition class="absolute bottom-full right-0 z-10 mb-2 w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg">
+                    <div
+                        x-show="open"
+                        x-cloak
+                        x-transition
+                        x-trap="open"
+                        class="absolute bottom-full right-0 z-10 mb-2 w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg"
+                    >
                         <button type="button" wire:click="markAs('contract')" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-zinc-100">It's a contract</button>
                         <button type="button" wire:click="markAs('other')" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-zinc-100">It's something else</button>
                     </div>

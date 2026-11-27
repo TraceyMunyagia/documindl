@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'business' => EnsureUserHasBusiness::class,
         ]);
+                $middleware->web(append: [
+            \App\Http\Middleware\LogQueryCount::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

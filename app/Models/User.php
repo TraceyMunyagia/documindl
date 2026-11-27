@@ -40,6 +40,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * A freshly created user has no business yet. Declaring the default means the
+     * attribute exists in memory straight after create(), which strict mode requires.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'current_business_id' => null,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -52,5 +52,7 @@ return [
         ['label' => 'Insights', 'icon' => 'insights', 'route' => 'insights.index', 'active' => 'insights.*', 'week' => 14],
         ['label' => 'Team', 'icon' => 'team', 'route' => 'team.index', 'active' => 'team.*', 'week' => 3],
     ],
-
+    'debug' => [
+        'query_warning_threshold' => (int) env('DOCUMIND_QUERY_WARNING_THRESHOLD', 40),
+    ],
 ];
