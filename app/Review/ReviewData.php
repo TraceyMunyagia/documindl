@@ -24,7 +24,11 @@ final readonly class ReviewData
         public ?int $categoryId,
     ) {}
 
-    /** Same keys as DocumentExtraction::fields, plus the type, so the two can be compared. */
+    /**
+     * Same keys as DocumentExtraction::fields, plus the type, so the two can be compared.
+     *
+     * @return array{document_type: string, supplier_name: string, document_number: string, issue_date: string, due_date: ?string, currency: string, total_cents: int, tax_cents: ?int}
+     */
     public function toFields(): array
     {
         return [

@@ -32,7 +32,11 @@ class ReviewForm extends Form
 
     public string $categoryId = '';
 
-    /** The AI's values, formatted exactly as this form shows them. */
+    /**
+     * The AI's values, formatted exactly as this form shows them.
+     *
+     * @return array{type: string, supplier: string, documentNumber: string, issueDate: string, dueDate: string, currency: string, total: string, tax: string}
+     */
     public static function valuesFrom(DocumentExtraction $extraction): array
     {
         $decimal = fn (mixed $cents): string => $cents === null ? '' : number_format(((int) $cents) / 100, 2, '.', '');
@@ -110,8 +114,8 @@ class ReviewForm extends Form
             type: DocumentType::from($this->type),
             supplier: $this->supplier,
             documentNumber: $this->documentNumber,
-            issueDate: DateTimeImmutable::createFromFormat('!Y-m-d', $this->issueDate),
-            dueDate: $isInvoice ? DateTimeImmutable::createFromFormat('!Y-m-d', $this->dueDate) : null,
+            issueDate: new DateTimeImmutable($this->issueDate),
+            dueDate: $isInvoice ? new DateTimeImmutable($this->dueDate) : null,
             total: Money::fromDecimal($this->total, $this->currency),
             tax: $this->tax === '' ? null : Money::fromDecimal($this->tax, $this->currency),
             categoryId: $this->categoryId === '' ? null : (int) $this->categoryId,

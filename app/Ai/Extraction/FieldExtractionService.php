@@ -68,7 +68,7 @@ final class FieldExtractionService
         return DocumentExtraction::create([
             'business_id' => $document->business_id,
             'document_id' => $document->id,
-            'provider' => $result->usage?->provider ?? 'rules',
+            'provider' => $result->usage->provider ?? 'rules',
             'model' => $result->usage?->model,
             'detected_type' => $result->type,
             'fields' => $result->toFields(),
@@ -76,10 +76,10 @@ final class FieldExtractionService
             'missing_fields' => $result->missingFields(),
             'warnings' => $warnings,
             'summary' => $result->summary,
-            'prompt_tokens' => $result->usage?->promptTokens ?? 0,
-            'output_tokens' => $result->usage?->outputTokens ?? 0,
+            'prompt_tokens' => $result->usage->promptTokens ?? 0,
+            'output_tokens' => $result->usage->outputTokens ?? 0,
             'estimated_cost_usd' => $result->usage?->estimatedCostUsd() ?? 0,
-            'latency_ms' => $result->usage?->latencyMs ?? 0,
+            'latency_ms' => $result->usage->latencyMs ?? 0,
         ]);
     }
 }

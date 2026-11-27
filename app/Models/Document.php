@@ -113,12 +113,17 @@ class Document extends Model
         return $this->morphMany(Task::class, 'taskable');
     }
 
+    /** @return HasMany<DocumentExtraction, $this> */
     public function extractions(): HasMany
     {
         return $this->hasMany(DocumentExtraction::class);
     }
 
-    /** The newest extraction run, loaded efficiently even for lists of documents. */
+    /**
+     * The newest extraction run, loaded efficiently even for lists of documents.
+     *
+     * @return HasOne<DocumentExtraction, $this>
+     */
     public function latestExtraction(): HasOne
     {
         return $this->hasOne(DocumentExtraction::class)->latestOfMany();
@@ -130,7 +135,11 @@ class Document extends Model
         return Attribute::get(fn (): string => strtolower(pathinfo($this->original_name, PATHINFO_EXTENSION)));
     }
 
-    /** Case-insensitive "contains" search across name, summary and linked invoice. */
+    /**
+     * Case-insensitive "contains" search across name, summary and linked invoice.
+     *
+     * @param  Builder<Document>  $query
+     */
     public function scopeSearch(Builder $query, ?string $term): void
     {
         $term = trim((string) $term);
@@ -155,6 +164,8 @@ class Document extends Model
     /**
      * Documents waiting for review that this user may verify. Mirrors DocumentPolicy::update:
      * owners and managers review everything; employees review their own uploads.
+     *
+     * @param  Builder<Document>  $query
      */
     public function scopeReviewableBy(Builder $query, User $user): void
     {

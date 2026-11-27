@@ -86,11 +86,10 @@ class DoctorCommand extends Command
             return [];
         }
 
-        return Str::of($result->output()."\n".$result->errorOutput())
+        return array_values(Str::of($result->output()."\n".$result->errorOutput())
             ->explode("\n")
             ->map(fn (string $line): string => trim($line))
             ->reject(fn (string $line): bool => $line === '' || str_starts_with($line, 'List of'))
-            ->values()
-            ->all();
+            ->all());
     }
 }

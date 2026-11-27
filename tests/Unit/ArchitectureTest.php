@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\DocuMindException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 
@@ -51,5 +52,5 @@ arch('domain code uses strict types')
 arch('exceptions extend the DocuMind base exception')
     ->expect('App\Exceptions')
     ->classes()
-    ->toExtend(\App\Exceptions\DocuMindException::class)
-    ->ignoring(\App\Exceptions\DocuMindException::class);
+    ->toExtend(DocuMindException::class)
+    ->ignoring(DocuMindException::class);

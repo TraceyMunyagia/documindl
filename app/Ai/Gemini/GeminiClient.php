@@ -90,7 +90,7 @@ final class GeminiClient
         }
 
         // Join the answer's text parts, skipping any reasoning ("thought") parts.
-        $text = collect($candidate['content']['parts'] ?? [])
+        $text = collect((array) ($candidate['content']['parts'] ?? []))
             ->reject(fn (array $part): bool => (bool) ($part['thought'] ?? false))
             ->pluck('text')
             ->filter()

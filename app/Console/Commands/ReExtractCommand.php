@@ -52,7 +52,7 @@ class ReExtractCommand extends Command
 
             $this->components->twoColumnDetail(
                 "#{$document->id} {$document->original_name}",
-                "{$extraction->provider} · " . count($extraction->missing_fields) . ' missing',
+                "{$extraction->provider} · ".count($extraction->missing_fields).' missing',
             );
         }
 

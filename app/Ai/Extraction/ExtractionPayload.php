@@ -31,12 +31,11 @@ final class ExtractionPayload
     {
         $this->validate($data);
 
-        $warnings = collect($data['warnings'])
+        $warnings = array_values(collect((array) $data['warnings'])
             ->map(fn (mixed $warning): string => Str::limit(trim((string) $warning), 300))
             ->filter()
             ->take(5)
-            ->values()
-            ->all();
+            ->all());
 
         $confidence = $this->confidence((array) $data['confidence']);
 
@@ -123,7 +122,10 @@ final class ExtractionPayload
         }
     }
 
-    /** @return array<string, float> */
+    /**
+     * @param  array<array-key, mixed>  $raw
+     * @return array<string, float>
+     */
     private function confidence(array $raw): array
     {
         $scores = [];

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasBusiness;
+use App\Http\Middleware\LogQueryCount;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,8 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'business' => EnsureUserHasBusiness::class,
         ]);
-                $middleware->web(append: [
-            \App\Http\Middleware\LogQueryCount::class,
+        $middleware->web(append: [
+            LogQueryCount::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -7,7 +7,32 @@ use App\Models\Concerns\BelongsToBusiness;
 use App\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $business_id
+ * @property int $document_id
+ * @property string $provider
+ * @property string|null $model
+ * @property DocumentType $detected_type
+ * @property array<string, mixed> $fields
+ * @property array<string, float|int> $confidence
+ * @property list<string> $missing_fields
+ * @property list<string> $warnings
+ * @property string|null $summary
+ * @property int $prompt_tokens
+ * @property int $output_tokens
+ * @property string $estimated_cost_usd
+ * @property int $latency_ms
+ * @property Carbon|null $verified_at
+ * @property int|null $verified_by
+ * @property array<string, mixed>|null $final_fields
+ * @property array<string, array{ai: mixed, final: mixed}>|null $corrections
+ * @property int|null $review_seconds
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class DocumentExtraction extends Model
 {
     use BelongsToBusiness;
@@ -50,11 +75,13 @@ class DocumentExtraction extends Model
         ];
     }
 
+    /** @return BelongsTo<Document, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

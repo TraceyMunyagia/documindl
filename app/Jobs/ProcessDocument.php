@@ -28,7 +28,11 @@ class ProcessDocument implements ShouldBeUnique, ShouldQueue
 
     public function __construct(public Document $document) {}
 
-    /** Waits before attempts 2 and 3. Long enough for an AI rate limit to clear. */
+    /**
+     * Waits before attempts 2 and 3. Long enough for an AI rate limit to clear.
+     *
+     * @return list<int>
+     */
     public function backoff(): array
     {
         return [30, 120];

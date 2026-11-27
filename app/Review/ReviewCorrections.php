@@ -21,6 +21,8 @@ final class ReviewCorrections
      * Fields whose meaning changed. "SAVANNAH LTD" → "Savannah Ltd" isn't a correction;
      * "Savannah Ltd" → "Savanna Ltd" is.
      *
+     * @param  array<string, mixed>  $ai
+     * @param  array<string, mixed>  $final
      * @return array<string, array{ai: mixed, final: mixed}>
      */
     public static function between(array $ai, array $final): array

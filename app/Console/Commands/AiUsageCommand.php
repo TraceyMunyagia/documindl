@@ -23,6 +23,7 @@ class AiUsageCommand extends Command
             ->selectRaw('business_id, provider, count(*) as runs, sum(prompt_tokens) as tokens_in, sum(output_tokens) as tokens_out, sum(estimated_cost_usd) as cost')
             ->groupBy('business_id', 'provider')
             ->orderBy('business_id')
+            ->toBase()
             ->get();
 
         if ($rows->isEmpty()) {

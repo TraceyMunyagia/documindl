@@ -15,6 +15,7 @@ final readonly class DocumentFilters
 {
     public const array SORTABLE = ['created_at', 'original_name', 'size_bytes', 'status'];
 
+    /** @param  'asc'|'desc'  $direction */
     public function __construct(
         public string $search = '',
         public ?DocumentType $type = null,

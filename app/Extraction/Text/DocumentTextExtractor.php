@@ -9,6 +9,7 @@ use App\Exceptions\TextExtractionFailedException;
 use App\Models\Document;
 use Closure;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 final class DocumentTextExtractor
 {
@@ -74,7 +75,19 @@ final class DocumentTextExtractor
 
         $temporary = tempnam(sys_get_temp_dir(), 'documind_');
         $source = $disk->readStream($document->path);
+
+        if ($source === null) {
+            throw TextExtractionFailedException::noFile();
+        }
+
         $target = fopen($temporary, 'wb');
+
+        if ($target === false) {
+            fclose($source);
+
+            throw new RuntimeException("Could not open the temporary file {$temporary} for writing.");
+        }
+
         stream_copy_to_stream($source, $target);
         fclose($source);
         fclose($target);

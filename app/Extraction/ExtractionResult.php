@@ -56,7 +56,11 @@ final readonly class ExtractionResult
         return $this->missingFields() === [];
     }
 
-    /** The shape stored in document_extractions.fields: plain values, money in cents. */
+    /**
+     * The shape stored in document_extractions.fields: plain values, money in cents.
+     *
+     * @return array{supplier_name: ?string, document_number: ?string, issue_date: ?string, due_date: ?string, currency: ?string, total_cents: ?int, tax_cents: ?int}
+     */
     public function toFields(): array
     {
         return [
@@ -64,7 +68,7 @@ final readonly class ExtractionResult
             'document_number' => $this->documentNumber,
             'issue_date' => $this->issueDate?->format('Y-m-d'),
             'due_date' => $this->dueDate?->format('Y-m-d'),
-            'currency' => $this->total?->currency ?? $this->tax?->currency,
+            'currency' => $this->total->currency ?? $this->tax?->currency,
             'total_cents' => $this->total?->amountInCents,
             'tax_cents' => $this->tax?->amountInCents,
         ];

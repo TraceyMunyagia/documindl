@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 
 final class DocumentIndexQuery
 {
+    /** @return Builder<Document> */
     public function build(DocumentFilters $filters): Builder
     {
         $timezone = config('documind.display_timezone');

@@ -11,6 +11,7 @@ use App\Parsing\ParserRegistry;
 use App\Parsing\PlainTextParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -169,13 +170,13 @@ function countQueries(Closure $callback): int
 {
     auth()->user()?->setRelations([]);
 
-    \Illuminate\Support\Facades\DB::flushQueryLog();
-    \Illuminate\Support\Facades\DB::enableQueryLog();
+    DB::flushQueryLog();
+    DB::enableQueryLog();
 
     $callback();
 
-    $count = count(\Illuminate\Support\Facades\DB::getQueryLog());
-    \Illuminate\Support\Facades\DB::disableQueryLog();
+    $count = count(DB::getQueryLog());
+    DB::disableQueryLog();
 
     return $count;
 }
