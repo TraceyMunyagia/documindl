@@ -10,9 +10,11 @@ use App\Models\Category;
 use App\Models\Document;
 use App\Models\DocumentExtraction;
 use App\Models\Invoice;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->business = Business::factory()->create();
     $this->owner = $this->business->owner;
     $this->actingAs($this->owner);

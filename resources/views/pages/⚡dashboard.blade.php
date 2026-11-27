@@ -41,8 +41,8 @@ new #[Layout('layouts.documind')] #[Title('Dashboard')] class extends Component
             ],
             [
                 'label' => 'Awaiting approval',
-                'value' => (string) Invoice::query()->where('status', InvoiceStatus::Pending->value)->count(),
-                'hint' => 'Approval workflow arrives in Week 11',
+                'value' => (string) Invoice::query()->awaitingApproval()->count(),
+                'hint' => 'Approve them on the Invoices page',
             ],
             [
                 'label' => 'Overdue invoices',

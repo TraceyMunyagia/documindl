@@ -46,7 +46,7 @@ arch('jobs are queued')
     ->toImplement(ShouldQueue::class);
 
 arch('domain code uses strict types')
-    ->expect(['App\Ai', 'App\Review', 'App\Extraction', 'App\ValueObjects', 'App\Support', 'App\Queries', 'App\Enums', 'App\Exceptions'])
+    ->expect(['App\Ai', 'App\Invoices', 'App\Review', 'App\Extraction', 'App\ValueObjects', 'App\Support', 'App\Queries', 'App\Enums', 'App\Exceptions'])
     ->toUseStrictTypes();
 
 arch('exceptions extend the DocuMind base exception')

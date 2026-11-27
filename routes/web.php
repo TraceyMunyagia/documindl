@@ -16,6 +16,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('business')->group(function () {
         Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
         Route::livewire('team', 'pages::team.index')->name('team.index');
+        Route::livewire('invoices', 'pages::invoices.index')->name('invoices.index');
+        Route::livewire('invoices/{invoice}', 'pages::invoices.show')
+            ->whereNumber('invoice')
+            ->name('invoices.show');
     });
     Route::livewire('review', 'pages::review.index')->name('review.index');
     Route::livewire('documents/{document}/review', 'pages::review.show')

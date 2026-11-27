@@ -29,5 +29,7 @@
         @endif
     </dl>
 
-    <p class="mt-3 text-xs text-emerald-700">The Invoices section arrives in Week 10.</p>
+        <a href="{{ route('invoices.show', $invoice) }}" wire:navigate class="mt-3 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
+        Open the invoice &rarr;
+    </a>
 </div>

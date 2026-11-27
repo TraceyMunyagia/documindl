@@ -33,4 +33,15 @@ class InvoicePolicy
     {
         return $user->hasRoleIn($invoice->business_id, BusinessRole::Owner);
     }
+
+    public function pay(User $user, Invoice $invoice): bool
+    {
+        return $user->roleIn($invoice->business_id)?->canManage() ?? false;
+    }
+
+    /** Correcting a recorded payment is owner-only. */
+    public function undoPayment(User $user, Invoice $invoice): bool
+    {
+        return $user->hasRoleIn($invoice->business_id, BusinessRole::Owner);
+    }
 }

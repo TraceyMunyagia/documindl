@@ -90,7 +90,7 @@ new #[Layout('layouts.documind')] #[Title('Document')] class extends Component
     /** Everything the page shows, loaded in one place, so nothing is lazy-loaded later. */
     private function withRelations(Document $document): Document
     {
-        return $document->load(['category', 'uploader', 'latestExtraction', 'invoice']);
+                return $document->load(['category', 'uploader', 'latestExtraction', 'invoice', 'duplicateOf']);
     }
 };
 ?>
@@ -217,8 +217,17 @@ new #[Layout('layouts.documind')] #[Title('Document')] class extends Component
 
             <x-document.status-banners :document="$document" />
 
-            @if ($document->invoice)
+                       @if ($document->invoice)
                 <x-document.saved-record :invoice="$document->invoice" :type="$document->type" />
+            @endif
+
+            @if ($document->duplicateOf)
+                <x-ui.notice tone="warning" title="Duplicate">
+                    This document is a copy of
+                    <a href="{{ route('invoices.show', $document->duplicateOf) }}" wire:navigate class="font-semibold underline">
+                        {{ $document->duplicateOf->supplier_name }} {{ $document->duplicateOf->invoice_number }}</a>,
+                    so it wasn't saved again. You can delete it if you don't need it.
+                </x-ui.notice>
             @endif
 
             <x-document.extraction-card :document="$document" />

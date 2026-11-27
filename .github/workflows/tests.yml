@@ -29,6 +29,8 @@ jobs:
           --health-retries 10
 
     env:
+      DB_CONNECTION: pgsql
+      DB_DATABASE: documind_test
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
       DB_USERNAME: postgres

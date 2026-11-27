@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use App\Casts\MoneyCast;
+use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Invoices\InvoiceKeys;
 use App\Models\Concerns\BelongsToBusiness;
 use App\ValueObjects\Money;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,11 +56,22 @@ class Invoice extends Model
         'total',
         'tax',
         'status',
+        'kind',
     ];
 
     protected $attributes = [
         'status' => 'pending',
+        'kind' => 'invoice',
     ];
+
+    protected static function booted(): void
+    {
+        // Normalised copies of the supplier and number, kept in sync for fast duplicate lookups.
+        static::saving(function (Invoice $invoice): void {
+            $invoice->supplier_key = InvoiceKeys::supplier($invoice->supplier_name);
+            $invoice->number_key = InvoiceKeys::number($invoice->invoice_number);
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -73,6 +88,8 @@ class Invoice extends Model
             'tax' => MoneyCast::class.':tax_cents,currency',
             'approved_at' => 'datetime',
             'paid_at' => 'datetime',
+            'kind' => InvoiceKind::class,
+            'payment_method' => PaymentMethod::class,
         ];
     }
 
@@ -86,6 +103,11 @@ class Invoice extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function payer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'paid_by');
     }
 
     /** @return MorphMany<Task, $this> */
@@ -114,5 +136,53 @@ class Invoice extends Model
         return $this->status->isOpen()
             && $this->due_date !== null
             && $this->due_date->lt(($today ?? now())->startOfDay());
+    }
+
+    /** Unpaid invoices nobody has approved yet. Receipts never need approval. */
+    public function scopeAwaitingApproval(Builder $query): void
+    {
+        $query->outstanding()
+            ->whereNull('approved_at')
+            ->where('kind', InvoiceKind::Invoice->value);
+    }
+
+    public function isReceipt(): bool
+    {
+        return $this->kind === InvoiceKind::Receipt;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null;
+    }
+
+    public function canBeApproved(): bool
+    {
+        return ! $this->isReceipt() && $this->status->isOpen() && ! $this->isApproved();
+    }
+
+    /** Payment needs approval first: a simple control against paying unchecked invoices. */
+    public function canBePaid(): bool
+    {
+        return ! $this->isReceipt() && $this->status->isOpen() && $this->isApproved();
+    }
+
+    public function canUndoPayment(): bool
+    {
+        return ! $this->isReceipt() && $this->status === InvoiceStatus::Paid;
+    }
+
+    /** Whole days until the due date in Nairobi time (negative = overdue), or null with no due date. */
+    public function daysUntilDue(): ?int
+    {
+        if ($this->due_date === null) {
+            return null;
+        }
+
+        // Compare plain dates, so the server's timezone can't shift the answer by a day.
+        $today = CarbonImmutable::parse(now(config('documind.display_timezone'))->toDateString());
+        $due = CarbonImmutable::parse($this->due_date->toDateString());
+
+        return (int) round($today->diffInDays($due, false));
     }
 }

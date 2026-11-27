@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Models\Business;
 use App\Models\Invoice;
@@ -41,6 +42,8 @@ class InvoiceFactory extends Factory
             'total_cents' => $totalCents,
             'tax_cents' => intdiv($totalCents * 16, 116), // 16% VAT included in the total
             'status' => InvoiceStatus::Pending,
+            'kind' => InvoiceKind::Invoice,
+
         ];
     }
 
@@ -52,7 +55,7 @@ class InvoiceFactory extends Factory
             return [
                 'issue_date' => $issued,
                 'due_date' => $issued->addDays(30),
-                'status' => InvoiceStatus::Pending,
+                'status' => InvoiceStatus::Overdue,
             ];
         });
     }
@@ -76,6 +79,21 @@ class InvoiceFactory extends Factory
                 'status' => InvoiceStatus::Paid,
                 'approved_at' => $issued->addDays(3),
                 'paid_at' => $issued->addDays(20),
+            ];
+        });
+    }
+
+    public function receipt(): static
+    {
+        return $this->state(function (): array {
+            $paid = CarbonImmutable::instance(fake()->dateTimeBetween('-20 days', 'now'))->startOfDay();
+
+            return [
+                'kind' => InvoiceKind::Receipt,
+                'issue_date' => $paid,
+                'due_date' => null,
+                'status' => InvoiceStatus::Paid,
+                'paid_at' => $paid,
             ];
         });
     }

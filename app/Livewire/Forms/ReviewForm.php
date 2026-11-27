@@ -3,6 +3,7 @@
 namespace App\Livewire\Forms;
 
 use App\Enums\DocumentType;
+use App\Invoices\DuplicateCriteria;
 use App\Models\Document;
 use App\Models\DocumentExtraction;
 use App\Review\ReviewData;
@@ -68,6 +69,22 @@ class ReviewForm extends Form
         $this->type = $type?->isFinancial() ? $type->value : DocumentType::Invoice->value;
         $this->currency = ($values['currency'] ?? '') ?: $document->business->currency;
         $this->categoryId = (string) ($document->category_id ?? '');
+    }
+
+    /** Best-effort criteria from whatever is typed so far, for the live duplicate check. Never throws. */
+    public function duplicateCriteria(): DuplicateCriteria
+    {
+        $total = preg_replace('/[^\d.]/', '', $this->total) ?? '';
+        $currency = strtoupper(trim($this->currency));
+        $issueDate = DateTimeImmutable::createFromFormat('!Y-m-d', $this->issueDate);
+
+        return new DuplicateCriteria(
+            supplier: trim($this->supplier) ?: null,
+            number: trim($this->documentNumber) ?: null,
+            totalCents: is_numeric($total) ? (int) round((float) $total * 100) : null,
+            currency: preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : null,
+            issueDate: $issueDate === false ? null : $issueDate,
+        );
     }
 
     public function toData(Document $document): ReviewData

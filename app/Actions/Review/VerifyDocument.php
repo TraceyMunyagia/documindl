@@ -6,8 +6,13 @@ namespace App\Actions\Review;
 
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
+use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Exceptions\DocumentAlreadyReviewedException;
+use App\Exceptions\PossibleDuplicateException;
+use App\Invoices\DuplicateCriteria;
+use App\Invoices\DuplicateFinder;
+use App\Invoices\DuplicateMatch;
 use App\Models\AuditLog;
 use App\Models\Document;
 use App\Models\DocumentExtraction;
@@ -20,19 +25,38 @@ use InvalidArgumentException;
 
 final class VerifyDocument
 {
-    public function handle(Document $document, User $reviewer, ReviewData $data, ?int $reviewSeconds = null): Invoice
-    {
+    public function __construct(private DuplicateFinder $duplicates) {}
+
+    /**
+     * @param  bool  $allowDuplicates  true once the reviewer has confirmed it's a different invoice
+     */
+    public function handle(
+        Document $document,
+        User $reviewer,
+        ReviewData $data,
+        ?int $reviewSeconds = null,
+        bool $allowDuplicates = false,
+    ): Invoice {
         if (! $data->type->isFinancial()) {
             throw new InvalidArgumentException('Only invoices and receipts are saved as invoice records.');
         }
 
-        return DB::transaction(function () use ($document, $reviewer, $data, $reviewSeconds): Invoice {
+        return DB::transaction(function () use ($document, $reviewer, $data, $reviewSeconds, $allowDuplicates): Invoice {
             // Lock the row: a second reviewer saving at the same moment waits here,
             // then sees the new status and stops.
             $locked = Document::query()->whereKey($document->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== DocumentStatus::ReviewRequired) {
                 throw DocumentAlreadyReviewedException::for($locked);
+            }
+
+            // Checked here, not just on screen, so a stale page can't save a duplicate.
+            $blocking = $this->duplicates
+                ->find($locked->business_id, DuplicateCriteria::fromReview($data))
+                ->filter(fn (DuplicateMatch $match): bool => $match->level->isBlocking());
+
+            if ($blocking->isNotEmpty() && ! $allowDuplicates) {
+                throw PossibleDuplicateException::matching($blocking->first()->invoice);
             }
 
             $isReceipt = $data->type === DocumentType::Receipt;
@@ -46,7 +70,13 @@ final class VerifyDocument
                 'due_date' => $isReceipt ? null : $data->dueDate,
                 'total' => $data->total,
                 'tax' => $data->tax,
-                'status' => $isReceipt ? InvoiceStatus::Paid : InvoiceStatus::Pending,
+                'kind' => $isReceipt ? InvoiceKind::Receipt : InvoiceKind::Invoice,
+                'status' => match (true) {
+                    $isReceipt => InvoiceStatus::Paid,
+                    $data->dueDate !== null
+                        && $data->dueDate->format('Y-m-d') < now($locked->business->timezone)->toDateString() => InvoiceStatus::Overdue,
+                    default => InvoiceStatus::Pending,
+                },
             ]);
 
             if ($isReceipt) {
@@ -92,6 +122,12 @@ final class VerifyDocument
                 'corrected_fields' => array_keys($extraction->corrections ?? []),
             ]);
             AuditLog::record('invoice.created', $invoice, ['source' => 'review']);
+
+            if ($blocking->isNotEmpty()) {
+                AuditLog::record('invoice.duplicate_overridden', $invoice, [
+                    'matched_invoice_ids' => $blocking->map(fn (DuplicateMatch $match): int => $match->invoice->getKey())->values()->all(),
+                ]);
+            }
 
             return $invoice;
         });

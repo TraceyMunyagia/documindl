@@ -1,6 +1,10 @@
 <?php
 
+use App\Actions\Review\MarkDocumentAsDuplicate;
 use App\Actions\Review\MarkDocumentNotFinancial;
+use App\Exceptions\PossibleDuplicateException;
+use App\Invoices\DuplicateFinder;
+use App\Models\Invoice;
 use App\Actions\Review\VerifyDocument;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
@@ -22,6 +26,8 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
 
     public ReviewForm $form;
 
+    /** Ticked by the reviewer after checking that a near-match really is a different invoice. */
+    public bool $confirmNotDuplicate = false;
     /** When the reviewer opened the page, to measure how long reviews take. */
     #[Locked]
     public int $startedAt = 0;
@@ -82,6 +88,38 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
     {
         return $this->extraction !== null && ($this->aiValues[$formField] ?? '') === '';
     }
+        /** Recomputed on every request, so it follows what the reviewer types. */
+    #[Computed]
+    public function duplicates()
+    {
+        return app(DuplicateFinder::class)->find($this->document->business_id, $this->form->duplicateCriteria());
+    }
+
+    public function hasBlockingDuplicates(): bool
+    {
+        return $this->duplicates->contains(fn ($match): bool => $match->level->isBlocking());
+    }
+
+    public function markDuplicate(int $invoiceId): void
+    {
+        $this->authorize('update', $this->document);
+
+        // Scoped query: another business's invoice is a 404.
+        $original = Invoice::query()->findOrFail($invoiceId);
+
+        try {
+            app(MarkDocumentAsDuplicate::class)->handle($this->document, auth()->user(), $original);
+        } catch (DocumentAlreadyReviewedException $e) {
+            $this->leave($e->getMessage(), route('documents.show', $this->document));
+
+            return;
+        }
+
+        $this->leave(
+            "Marked {$this->document->original_name} as a copy of {$original->supplier_name} {$original->invoice_number}. Nothing new was saved.",
+            route('review.index'),
+        );
+    }
 
     public function save(): void
     {
@@ -111,9 +149,10 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
         $this->leave("Marked {$this->document->original_name} as {$type->label()}.", route('review.index'));
     }
 
-    private function verify(bool $goToNext): void
+        private function verify(bool $goToNext): void
     {
         $this->authorize('update', $this->document);
+        $this->resetErrorBag('confirmNotDuplicate');
 
         $data = $this->form->toData($this->document);
         $nextId = $goToNext ? $this->nextDocumentId : null;
@@ -123,8 +162,13 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
                 $this->document,
                 auth()->user(),
                 $data,
-                now()->getTimestamp() - $this->startedAt,
+                 now()->getTimestamp() - $this->startedAt,
+                allowDuplicates: $this->confirmNotDuplicate,
             );
+        } catch (PossibleDuplicateException $e) {
+            $this->addError('confirmNotDuplicate', $e->getMessage());
+
+            return;
         } catch (DocumentAlreadyReviewedException $e) {
             $this->leave($e->getMessage(), route('documents.show', $this->document));
 
@@ -324,6 +368,60 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
                     @error('form.categoryId') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
             </div>
+
+                        @if ($this->duplicates->isNotEmpty())
+                @php $blocking = $this->hasBlockingDuplicates(); @endphp
+
+                <div @class([
+                    'rounded-xl border p-4 text-sm',
+                    'border-rose-200 bg-rose-50' => $blocking,
+                    'border-amber-200 bg-amber-50' => ! $blocking,
+                ]) role="alert">
+                    <p @class(['font-semibold', 'text-rose-900' => $blocking, 'text-amber-900' => ! $blocking])>
+                        {{ $blocking ? 'This may already be saved' : 'A similar invoice is already saved' }}
+                    </p>
+
+                    <ul class="mt-3 space-y-3">
+                        @foreach ($this->duplicates as $match)
+                            <li class="rounded-lg bg-white p-3 shadow-sm" wire:key="duplicate-{{ $match->invoice->id }}">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <a
+                                        href="{{ route('invoices.show', $match->invoice) }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="font-medium text-zinc-900 hover:text-indigo-600"
+                                    >
+                                        {{ $match->invoice->supplier_name }} · {{ $match->invoice->invoice_number }}
+                                        <span class="sr-only">(opens in a new tab)</span>
+                                    </a>
+                                    <x-ui.badge :color="$match->level->color()">{{ $match->level->label() }}</x-ui.badge>
+                                </div>
+                                <p class="mt-1 text-xs text-zinc-500">
+                                    {{ $match->invoice->total->format() }} ·
+                                    issued {{ $match->invoice->issue_date->format('j M Y') }} ·
+                                    {{ implode(', ', $match->reasons) }}
+                                </p>
+                                <button
+                                    type="button"
+                                    wire:click="markDuplicate({{ $match->invoice->id }})"
+                                    wire:confirm="Mark this document as a copy of {{ $match->invoice->invoice_number }}? No new invoice will be saved."
+                                    class="mt-2 text-xs font-semibold text-rose-700 hover:text-rose-900"
+                                >
+                                    It's this one – don't save it again
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    @if ($blocking)
+                        <label class="mt-3 flex items-start gap-2 text-rose-900">
+                            <input type="checkbox" wire:model="confirmNotDuplicate" class="mt-0.5 rounded border-rose-300">
+                            <span>I've checked: this is a different invoice. Save it anyway.</span>
+                        </label>
+                        @error('confirmNotDuplicate') <p class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                    @endif
+                </div>
+            @endif
 
             <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                 @if ($this->nextDocumentId)

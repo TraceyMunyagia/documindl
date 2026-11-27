@@ -59,6 +59,7 @@ class Document extends Model
         'mime_type',
         'size_bytes',
         'checksum',
+        'duplicate_of_invoice_id',
         'type',
         'status',
         'extracted_text',
@@ -105,6 +106,11 @@ class Document extends Model
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class);
+    }
+
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'duplicate_of_invoice_id');
     }
 
     /** @return MorphMany<Task, $this> */
