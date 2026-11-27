@@ -22,7 +22,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Uploads queue ProcessDocument; tests that want it to run call dispatchSync().
+        // Uploads queue ProcessDocument. The fake swallows dispatchSync() too, so tests that want it to run call processNow().
         Queue::fake([ProcessDocument::class]);
 
         // Never run real binaries unless a test fakes them or explicitly opts in.

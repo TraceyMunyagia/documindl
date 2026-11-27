@@ -4,6 +4,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\InvoiceStatus;
 use App\Models\Document;
 use App\Models\Invoice;
+use App\Models\Task;
 use App\ValueObjects\Money;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -57,10 +58,22 @@ new #[Layout('layouts.documind')] #[Title('Dashboard')] class extends Component
         ];
     }
 
-    #[Computed]
+       #[Computed]
     public function recentDocuments()
     {
         return Document::query()->latest()->limit(5)->get();
+    }
+
+    #[Computed]
+    public function myTasks()
+    {
+        return Task::query()
+            ->open()
+            ->where('assigned_to', auth()->id())
+            ->with('taskable')
+            ->orderByRaw('due_date asc nulls last')
+            ->limit(5)
+            ->get();
     }
 
     /** @return list<array{label: string, done: bool, week: int|null}> */
@@ -90,6 +103,27 @@ new #[Layout('layouts.documind')] #[Title('Dashboard')] class extends Component
             <x-ui.stat-card :label="$stat['label']" :value="$stat['value']" :hint="$stat['hint']" />
         @endforeach
     </div>
+
+        @if ($this->myTasks->isNotEmpty())
+        <div class="rounded-xl border border-zinc-200 bg-white shadow-sm">
+            <div class="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+                <h3 class="text-sm font-semibold text-zinc-900">Your tasks</h3>
+                <a href="{{ route('tasks.index') }}" wire:navigate class="text-xs font-medium text-indigo-600 hover:text-indigo-500">View all</a>
+            </div>
+            <ul class="divide-y divide-zinc-100">
+                @foreach ($this->myTasks as $task)
+                    <li class="flex items-center justify-between gap-4 px-5 py-3 text-sm" wire:key="my-task-{{ $task->id }}">
+                        @if ($task->taskable instanceof \App\Models\Invoice)
+                            <a href="{{ route('invoices.show', $task->taskable) }}" wire:navigate class="min-w-0 truncate font-medium text-zinc-900 hover:text-indigo-600">{{ $task->title }}</a>
+                        @else
+                            <a href="{{ route('tasks.index') }}" wire:navigate class="min-w-0 truncate font-medium text-zinc-900 hover:text-indigo-600">{{ $task->title }}</a>
+                        @endif
+                        <x-task.due :task="$task" />
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <div class="grid gap-6 lg:grid-cols-3">
                 @if ($this->recentDocuments->isEmpty())

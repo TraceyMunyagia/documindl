@@ -20,11 +20,16 @@
                <x-shell.icon :name="$item['icon']" />
         {{ $item['label'] }}
 
-        @if (($item['badge'] ?? null) === 'review')
-            @php $waiting = \App\Models\Document::query()->reviewableBy(auth()->user())->count(); @endphp
-            @if ($waiting > 0)
-                <span class="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{{ $waiting }}</span>
-            @endif
+                @php
+            $count = match ($item['badge'] ?? null) {
+                'review' => \App\Models\Document::query()->reviewableBy(auth()->user())->count(),
+                'tasks' => \App\Models\Task::query()->open()->where('assigned_to', auth()->id())->count(),
+                default => 0,
+            };
+        @endphp
+
+        @if ($count > 0)
+            <span class="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{{ $count }}</span>
         @endif
     </a>
 @else

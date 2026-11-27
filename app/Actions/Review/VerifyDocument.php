@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Review;
 
+use App\Actions\Invoices\SubmitInvoiceForApproval;
+use App\Enums\ApprovalStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\InvoiceKind;
@@ -25,7 +27,10 @@ use InvalidArgumentException;
 
 final class VerifyDocument
 {
-    public function __construct(private DuplicateFinder $duplicates) {}
+    public function __construct(
+        private DuplicateFinder $duplicates,
+        private SubmitInvoiceForApproval $submit,
+    ) {}
 
     /**
      * @param  bool  $allowDuplicates  true once the reviewer has confirmed it's a different invoice
@@ -71,6 +76,7 @@ final class VerifyDocument
                 'total' => $data->total,
                 'tax' => $data->tax,
                 'kind' => $isReceipt ? InvoiceKind::Receipt : InvoiceKind::Invoice,
+                'approval_status' => $isReceipt ? ApprovalStatus::NotRequired : ApprovalStatus::NotSubmitted,
                 'status' => match (true) {
                     $isReceipt => InvoiceStatus::Paid,
                     $data->dueDate !== null
@@ -128,8 +134,12 @@ final class VerifyDocument
                     'matched_invoice_ids' => $blocking->map(fn (DuplicateMatch $match): int => $match->invoice->getKey())->values()->all(),
                 ]);
             }
+            // The reviewer has just checked it, so it goes straight to approval. Receipts are already paid.
+            if (! $isReceipt) {
+                $this->submit->handle($invoice, $reviewer);
+            }
 
-            return $invoice;
+            return $invoice->refresh();
         });
     }
 }

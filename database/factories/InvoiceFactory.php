@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Models\Business;
@@ -43,6 +44,7 @@ class InvoiceFactory extends Factory
             'tax_cents' => intdiv($totalCents * 16, 116), // 16% VAT included in the total
             'status' => InvoiceStatus::Pending,
             'kind' => InvoiceKind::Invoice,
+            'approval_status' => ApprovalStatus::NotSubmitted,
 
         ];
     }
@@ -65,6 +67,7 @@ class InvoiceFactory extends Factory
         return $this->state(fn (): array => [
             'status' => InvoiceStatus::Approved,
             'approved_at' => now()->subDays(2),
+            'approval_status' => ApprovalStatus::Approved,
         ]);
     }
 
@@ -78,6 +81,7 @@ class InvoiceFactory extends Factory
                 'due_date' => $issued->addDays(30),
                 'status' => InvoiceStatus::Paid,
                 'approved_at' => $issued->addDays(3),
+                'approval_status' => ApprovalStatus::Approved,
                 'paid_at' => $issued->addDays(20),
             ];
         });
@@ -94,6 +98,7 @@ class InvoiceFactory extends Factory
                 'due_date' => null,
                 'status' => InvoiceStatus::Paid,
                 'paid_at' => $paid,
+                'approval_status' => ApprovalStatus::NotRequired,
             ];
         });
     }

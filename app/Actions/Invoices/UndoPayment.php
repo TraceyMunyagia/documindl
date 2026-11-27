@@ -9,14 +9,17 @@ use App\Exceptions\InvoiceActionException;
 use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Tasks\InvoiceTasks;
 use Illuminate\Support\Facades\DB;
 
 /** For payments recorded by mistake. Owner-only (see InvoicePolicy::undoPayment). */
 final class UndoPayment
 {
+    public function __construct(private InvoiceTasks $tasks) {}
+
     public function handle(Invoice $invoice, User $user): Invoice
     {
-        return DB::transaction(function () use ($invoice): Invoice {
+        return DB::transaction(function () use ($invoice, $user): Invoice {
             $locked = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $locked->canUndoPayment()) {
@@ -44,6 +47,11 @@ final class UndoPayment
             ])->save();
 
             AuditLog::record('invoice.payment_undone', $locked, $before);
+
+            // It still needs paying: give the task back to whoever approved it.
+            if ($locked->isApproved()) {
+                $this->tasks->requestPayment($locked, $locked->approver ?? $user);
+            }
 
             return $locked;
         });

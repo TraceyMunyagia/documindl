@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\MoneyCast;
+use App\Enums\ApprovalStatus;
 use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
@@ -42,6 +45,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $approved_by
  * @property Carbon|null $approved_at
  * @property Carbon|null $paid_at
+ * @property ApprovalStatus $approval_status
+ * @property int|null $submitted_by
+ * @property Carbon|null $submitted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -63,11 +69,13 @@ class Invoice extends Model
         'tax',
         'status',
         'kind',
+        'approval_status',
     ];
 
     protected $attributes = [
         'status' => 'pending',
         'kind' => 'invoice',
+        'approval_status' => 'not_submitted',
     ];
 
     protected static function booted(): void
@@ -96,6 +104,8 @@ class Invoice extends Model
             'paid_at' => 'datetime',
             'kind' => InvoiceKind::class,
             'payment_method' => PaymentMethod::class,
+            'approval_status' => ApprovalStatus::class,
+            'submitted_at' => 'datetime',
         ];
     }
 
@@ -115,6 +125,24 @@ class Invoice extends Model
     public function payer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paid_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    /** @return HasMany<InvoiceApproval, $this> */
+    public function approvals(): HasMany
+    {
+        return $this->hasMany(InvoiceApproval::class);
+    }
+
+    /** @return HasOne<InvoiceApproval, $this> */
+    public function latestApproval(): HasOne
+    {
+        return $this->hasOne(InvoiceApproval::class)->latestOfMany();
     }
 
     /** @return MorphMany<Task, $this> */
@@ -169,9 +197,34 @@ class Invoice extends Model
         return $this->approved_at !== null;
     }
 
+    /** A sent-back invoice must be fixed and resubmitted before anyone approves it. */
     public function canBeApproved(): bool
     {
-        return ! $this->isReceipt() && $this->status->isOpen() && ! $this->isApproved();
+        return ! $this->isReceipt()
+            && $this->status->isOpen()
+            && ! $this->isApproved()
+            && $this->approval_status !== ApprovalStatus::Rejected;
+    }
+
+    public function canBeRejected(): bool
+    {
+        return ! $this->isReceipt()
+            && $this->status->isOpen()
+            && $this->approval_status === ApprovalStatus::Submitted;
+    }
+
+    /** Details can change until approval is requested, and again after it's sent back. */
+    public function isEditable(): bool
+    {
+        return ! $this->isReceipt()
+            && $this->status->isOpen()
+            && in_array($this->approval_status, [ApprovalStatus::NotSubmitted, ApprovalStatus::Rejected], true);
+    }
+
+    /** Submitting is allowed exactly when editing is: before approval is requested, or after it's sent back. */
+    public function canBeSubmitted(): bool
+    {
+        return $this->isEditable();
     }
 
     /** Payment needs approval first: a simple control against paying unchecked invoices. */

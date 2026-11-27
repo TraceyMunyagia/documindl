@@ -39,8 +39,8 @@ test('sections without routes yet are shown as coming soon', function () {
 
     actingAs($user->refresh())
         ->get(route('dashboard'))
-        ->assertSee('Wk 11')
-        ->assertSee('Wk 14');
+        ->assertSee('Wk 14')
+        ->assertDontSee('Wk 11');
 });
 
 test('the landing page offers login and registration', function () {

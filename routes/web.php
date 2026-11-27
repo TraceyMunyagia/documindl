@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('invoices/{invoice}', 'pages::invoices.show')
             ->whereNumber('invoice')
             ->name('invoices.show');
+        Route::livewire('tasks', 'pages::tasks.index')->name('tasks.index');
     });
     Route::livewire('review', 'pages::review.index')->name('review.index');
     Route::livewire('documents/{document}/review', 'pages::review.show')

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\TaskKind;
 use App\Enums\TaskStatus;
 use App\Models\Business;
 use App\Models\Task;
@@ -24,6 +25,7 @@ class TaskFactory extends Factory
             ]),
             'description' => fake()->optional()->sentence(),
             'status' => TaskStatus::Open,
+            'kind' => TaskKind::General,
             'due_date' => now()->addDays(fake()->numberBetween(1, 14)),
         ];
     }

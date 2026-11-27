@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Actions\Documents\UploadDocument;
+use App\Actions\Invoices\SubmitInvoiceForApproval;
 use App\Enums\BusinessRole;
 use App\Enums\DocumentType;
+use App\Enums\InvoiceStatus;
 use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\BusinessInvitation;
@@ -142,6 +144,9 @@ class DatabaseSeeder extends Seeder
         ]);
         Task::factory()->done()->for($business)->create(['assigned_to' => $assignee->id]);
 
+        // One invoice already sent for approval by a non-approver, so the workflow has something to show.
+        $toApprove = $business->invoices()->where('status', InvoiceStatus::Pending->value)->first();
+        app(SubmitInvoiceForApproval::class)->handle($toApprove, $assignee, 'Delivery checked against the delivery note.');
         AuditLog::create([
             'business_id' => $business->id,
             'user_id' => $business->owner_id,

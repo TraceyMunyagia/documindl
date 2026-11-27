@@ -21,4 +21,29 @@ final class InvoiceActionException extends DocuMindException
     {
         return new self('Only paid invoices can be reopened. Receipts are always paid.');
     }
+
+    public static function cannotSubmit(): self
+    {
+        return new self("This invoice can't be sent for approval now. It may already be awaiting approval, approved or paid.");
+    }
+
+    public static function cannotReject(): self
+    {
+        return new self('Only invoices waiting for approval can be sent back.');
+    }
+
+    public static function notAnApprover(): self
+    {
+        return new self('Only managers and the owner can approve or send back invoices.');
+    }
+
+    public static function ownSubmission(): self
+    {
+        return new self('You sent this invoice for approval, so someone else needs to approve it.');
+    }
+
+    public static function notEditable(): self
+    {
+        return new self('Invoice details can only be changed before approval is requested, or after it has been sent back.');
+    }
 }

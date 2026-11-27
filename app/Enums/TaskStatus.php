@@ -18,4 +18,13 @@ enum TaskStatus: string
             self::Done => 'Done',
         };
     }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Open => 'zinc',
+            self::InProgress => 'sky',
+            self::Done => 'emerald',
+        };
+    }
 }

@@ -175,8 +175,16 @@ new #[Layout('layouts.documind')] #[Title('Review document')] class extends Comp
             return;
         }
 
+                $approver = $invoice->tasks()
+            ->where('kind', \App\Enums\TaskKind::Approve->value)
+            ->where('status', '!=', \App\Enums\TaskStatus::Done->value)
+            ->with('assignee')
+            ->first()
+            ?->assignee;
+
         $this->leave(
-            "Saved {$invoice->supplier_name} {$invoice->invoice_number} ({$invoice->total->format()}).",
+            "Saved {$invoice->supplier_name} {$invoice->invoice_number} ({$invoice->total->format()})"
+                . ($approver ? " and sent to {$approver->name} for approval." : '.'),
             $nextId ? route('documents.review', $nextId) : route('review.index'),
         );
     }
