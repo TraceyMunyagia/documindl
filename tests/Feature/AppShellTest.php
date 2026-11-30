@@ -39,7 +39,7 @@ test('sections without routes yet are shown as coming soon', function () {
 
     config()->set('documind.navigation', [
         ...config('documind.navigation'),
-        ['label' => 'Reports', 'icon' => 'insights', 'route' => 'reports.index', 'active' => 'reports.*', 'week' => 99],
+        ['label' => 'Future section', 'icon' => 'insights', 'route' => 'not-built-yet.index', 'active' => 'not-built-yet.*', 'week' => 99],
     ]);
 
     actingAs($user->refresh())

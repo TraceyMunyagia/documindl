@@ -6,12 +6,14 @@ use App\Actions\Documents\UploadDocument;
 use App\Actions\Invoices\SubmitInvoiceForApproval;
 use App\Enums\ApprovalStatus;
 use App\Enums\BusinessRole;
+use App\Enums\ContractBilling;
 use App\Enums\DocumentType;
 use App\Enums\InvoiceStatus;
 use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\BusinessInvitation;
 use App\Models\Category;
+use App\Models\Contract;
 use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Task;
@@ -170,6 +172,33 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
         }
+
+        // Contracts in every state, so the Contracts page and reminders have something to show.
+        $today = now(config('documind.display_timezone'))->startOfDay();
+
+        Contract::factory()->for($business)->renewing(noticeDays: 90, months: 12)->create([
+            'title' => 'Shop lease', 'counterparty' => 'Kilimani Properties Ltd', 'owner_id' => $uploader->id,
+            'start_date' => $today->copy()->subDays(265), 'end_date' => $today->copy()->addDays(100), // notice due in 10 days
+            'value_cents' => 8_500_000, 'billing_period' => ContractBilling::Monthly,
+        ]);
+        Contract::factory()->for($business)->renewing(noticeDays: 30, months: 12)->create([
+            'title' => 'Internet service', 'counterparty' => 'Safiri Fibre Ltd',
+            'start_date' => $today->copy()->subDays(200), 'end_date' => $today->copy()->addDays(165),
+            'value_cents' => 450_000,
+        ]);
+        Contract::factory()->for($business)->create([
+            'title' => 'Cleaning services', 'counterparty' => 'Usafi Bora Services',
+            'start_date' => $today->copy()->subDays(345), 'end_date' => $today->copy()->addDays(20), // ending soon
+            'value_cents' => 1_200_000,
+        ]);
+        Contract::factory()->for($business)->create([
+            'title' => 'Delivery van hire', 'counterparty' => 'Rift Valley Motors',
+            'start_date' => $today->copy()->subDays(395), 'end_date' => $today->copy()->subDays(30), // expired
+        ]);
+        Contract::factory()->for($business)->cancelled()->create([
+            'title' => 'Security services', 'counterparty' => 'Linda Guards Ltd',
+            'start_date' => $today->copy()->subDays(100), 'end_date' => $today->copy()->addDays(265),
+        ]);
 
         // One invoice already sent for approval by a non-approver, so the workflow has something to show.
         $toApprove = $business->invoices()->where('status', InvoiceStatus::Pending->value)->first();

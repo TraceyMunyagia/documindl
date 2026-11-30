@@ -42,3 +42,7 @@ Schedule::command('model:prune', ['--model' => [InsightQuestion::class]])
     ->dailyAt('02:15')
     ->timezone(config('documind.display_timezone'))
     ->withoutOverlapping();
+Schedule::command('documind:contracts')
+    ->dailyAt('07:35')
+    ->timezone(config('documind.display_timezone'))
+    ->withoutOverlapping();

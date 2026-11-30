@@ -6,6 +6,7 @@ namespace App\Analytics;
 
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\Contract;
 use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Task;
@@ -30,6 +31,9 @@ final class ActivityFeed
         'invoice.payment_undone' => 'removed the payment for :subject',
         'task.created' => 'created the task :subject',
         'category.created' => 'created the category :subject',
+        'contract.created' => 'recorded the contract :subject',
+        'contract.updated' => 'updated the contract :subject',
+        'contract.cancelled' => 'cancelled the contract :subject',
         'member.joined' => 'joined the business',
     ];
 
@@ -56,6 +60,7 @@ final class ActivityFeed
             $subject instanceof Document => $subject->original_name,
             $subject instanceof Task => "“{$subject->title}”",
             $subject instanceof Category => $subject->name,
+            $subject instanceof Contract => "{$subject->title} with {$subject->counterparty}",
             default => (string) ($log->changes['name'] ?? 'an item'),
         };
 
@@ -67,6 +72,7 @@ final class ActivityFeed
                 $subject instanceof Invoice => route('invoices.show', $subject, false),
                 $subject instanceof Document => route('documents.show', $subject, false),
                 $subject instanceof Task => route('tasks.index', [], false),
+                $subject instanceof Contract => route('contracts.show', $subject, false),
                 default => null,
             },
         ];

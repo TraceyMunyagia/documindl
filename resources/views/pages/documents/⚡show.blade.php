@@ -219,6 +219,7 @@ new #[Layout('layouts.documind')] #[Title('Document')] class extends Component
 
                        @if ($document->invoice)
                 <x-document.saved-record :invoice="$document->invoice" :type="$document->type" />
+                <x-document.contract-link :document="$this->document" />
             @endif
 
             @if ($document->duplicateOf)

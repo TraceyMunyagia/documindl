@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\OpenNotificationController;
+use App\Http\Controllers\ReportDownloadController;
 use App\Http\Controllers\SwitchBusinessController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('invoices.show');
         Route::livewire('tasks', 'pages::tasks.index')->name('tasks.index');
         Route::livewire('insights', 'pages::insights.index')->name('insights.index');
+        Route::livewire('contracts', 'pages::contracts.index')->name('contracts.index');
+        Route::livewire('contracts/create', 'pages::contracts.create')->name('contracts.create');
+        Route::livewire('contracts/{contract}', 'pages::contracts.show')->name('contracts.show');
+        Route::get('reports/invoices.csv', [ReportDownloadController::class, 'invoices'])->name('reports.invoices');
+        Route::get('reports/contracts.csv', [ReportDownloadController::class, 'contracts'])->name('reports.contracts');
+        Route::get('reports/summary.pdf', [ReportDownloadController::class, 'summary'])->name('reports.summary');
+        Route::livewire('reports', 'pages::reports.index')->name('reports.index');
         Route::livewire('notifications', 'pages::notifications.index')->name('notifications.index');
         Route::get('notifications/{notification}/open', OpenNotificationController::class)
             ->whereUuid('notification')
