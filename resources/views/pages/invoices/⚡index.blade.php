@@ -1,9 +1,9 @@
 <?php
 
-use App\Enums\InvoiceStatus;
+use App\Analytics\InvoiceSnapshot;
+use App\Analytics\MoneyTotals;
 use App\Models\Invoice;
 use App\Queries\InvoiceIndexQuery;
-use App\ValueObjects\Money;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -35,7 +35,7 @@ new #[Layout('layouts.documind')] #[Title('Invoices')] class extends Component
     #[Url(except: 'asc')]
     public string $direction = 'asc';
 
-        public function mount(): void
+    public function mount(): void
     {
         $this->authorize('viewAny', Invoice::class);
     }
@@ -87,51 +87,16 @@ new #[Layout('layouts.documind')] #[Title('Invoices')] class extends Component
     #[Computed]
     public function summary(): array
     {
-        $today = now(config('documind.display_timezone'));
+        $queries = InvoiceSnapshot::queries(now(config('documind.display_timezone')));
+        $currency = auth()->user()->currentBusiness->currency;
+        $total = fn (string $key): string => MoneyTotals::format(MoneyTotals::rows($queries[$key]), $currency);
 
         return [
-            [
-                'label' => 'Outstanding',
-                'value' => $this->totals(Invoice::query()->outstanding()),
-                'hint' => 'Every unpaid invoice',
-            ],
-            [
-                'label' => 'Overdue',
-                'value' => $this->totals(Invoice::query()->overdue($today)),
-                'hint' => 'Past the due date and unpaid',
-            ],
-            [
-                'label' => 'Due in the next 7 days',
-                'value' => $this->totals(Invoice::query()->outstanding()->whereBetween('due_date', [
-                    $today->toDateString(),
-                    $today->copy()->addDays(7)->toDateString(),
-                ])),
-                'hint' => 'Plan these payments now',
-            ],
-            [
-                'label' => 'Paid this month',
-                'value' => $this->totals(Invoice::query()
-                    ->where('status', InvoiceStatus::Paid->value)
-                    ->where('paid_at', '>=', $today->copy()->startOfMonth()->utc())),
-                'hint' => 'Invoices and receipts',
-            ],
+            ['label' => 'Outstanding', 'value' => $total('outstanding'), 'hint' => 'Every unpaid invoice'],
+            ['label' => 'Overdue', 'value' => $total('overdue'), 'hint' => 'Past the due date and unpaid'],
+            ['label' => 'Due in the next 7 days', 'value' => $total('due_week'), 'hint' => 'Plan these payments now'],
+            ['label' => 'Paid this month', 'value' => $total('paid_month'), 'hint' => 'Invoices and receipts'],
         ];
-    }
-
-    /** Totals per currency, e.g. "KES 48,000.00 · USD 120.00". */
-    private function totals($query): string
-    {
-        $rows = $query->toBase()
-            ->selectRaw('currency, sum(total_cents) as cents')
-            ->groupBy('currency')
-            ->orderBy('currency')
-            ->get();
-
-        if ($rows->isEmpty()) {
-            return (new Money(0, auth()->user()->currentBusiness->currency))->format();
-        }
-
-        return $rows->map(fn ($row): string => (new Money((int) $row->cents, $row->currency))->format())->implode(' · ');
     }
 };
 ?>

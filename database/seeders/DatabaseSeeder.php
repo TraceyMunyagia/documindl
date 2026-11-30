@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Actions\Documents\UploadDocument;
 use App\Actions\Invoices\SubmitInvoiceForApproval;
+use App\Enums\ApprovalStatus;
 use App\Enums\BusinessRole;
 use App\Enums\DocumentType;
 use App\Enums\InvoiceStatus;
@@ -143,6 +144,32 @@ class DatabaseSeeder extends Seeder
             'assigned_to' => $assignee->id,
         ]);
         Task::factory()->done()->for($business)->create(['assigned_to' => $assignee->id]);
+
+        // A year of paid history, so the spending trend and comparisons have something to show.
+        foreach (range(1, 11) as $monthsAgo) {
+            $month = now()->subMonthsNoOverflow($monthsAgo)->startOfMonth();
+
+            foreach (range(1, fake()->numberBetween(3, 6)) as $ignored) {
+                $issued = $month->copy()->addDays(fake()->numberBetween(0, 27));
+
+                $historyDocument = Document::factory()->for($business)->create([
+                    'type' => DocumentType::Invoice,
+                    'category_id' => $categories->random()->id,
+                    'uploaded_by' => $uploader->id,
+                    'created_at' => $issued,
+                    'processed_at' => $issued,
+                ]);
+
+                Invoice::factory()->for($business)->for($historyDocument)->create([
+                    'issue_date' => $issued,
+                    'due_date' => $issued->copy()->addDays(30),
+                    'status' => InvoiceStatus::Paid,
+                    'approval_status' => ApprovalStatus::Approved,
+                    'approved_at' => $issued->copy()->addDays(2),
+                    'paid_at' => $issued->copy()->addDays(20),
+                ]);
+            }
+        }
 
         // One invoice already sent for approval by a non-approver, so the workflow has something to show.
         $toApprove = $business->invoices()->where('status', InvoiceStatus::Pending->value)->first();
