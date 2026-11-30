@@ -17,7 +17,8 @@
             <flux:icon.arrow-up-tray class="size-4" />
             Upload
         </a>
-
+        <livewire:notification-bell />
+        
         <x-shell.user-menu />
     </div>
 </header>

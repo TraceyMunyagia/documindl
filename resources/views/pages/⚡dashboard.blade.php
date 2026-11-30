@@ -1,5 +1,6 @@
 <?php
 
+use App\Attention\AttentionFlags;
 use App\Enums\DocumentStatus;
 use App\Enums\InvoiceStatus;
 use App\Models\Document;
@@ -48,7 +49,7 @@ new #[Layout('layouts.documind')] #[Title('Dashboard')] class extends Component
             [
                 'label' => 'Overdue invoices',
                 'value' => (string) Invoice::query()->overdue()->count(),
-                'hint' => 'Reminders arrive in Week 12',
+                'hint' => 'Reminders go out every morning',
             ],
             [
                 'label' => 'Outstanding',
@@ -74,6 +75,12 @@ new #[Layout('layouts.documind')] #[Title('Dashboard')] class extends Component
             ->orderByRaw('due_date asc nulls last')
             ->limit(5)
             ->get();
+    }
+        /** @return list<\App\Attention\Flag> */
+    #[Computed]
+    public function flags(): array
+    {
+        return app(AttentionFlags::class)->for(auth()->user()->currentBusiness);
     }
 
     /** @return list<array{label: string, done: bool, week: int|null}> */
@@ -104,7 +111,40 @@ new #[Layout('layouts.documind')] #[Title('Dashboard')] class extends Component
         @endforeach
     </div>
 
-        @if ($this->myTasks->isNotEmpty())
+            <div class="rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <div class="border-b border-zinc-100 px-5 py-4">
+            <h3 class="text-sm font-semibold text-zinc-900">Needs attention</h3>
+        </div>
+
+        @if ($this->flags === [])
+            <p class="flex items-center gap-2 px-5 py-4 text-sm text-emerald-700">
+                <flux:icon.check-circle class="size-5" />
+                All clear. Nothing needs attention right now.
+            </p>
+        @else
+            <ul class="divide-y divide-zinc-100">
+                @foreach ($this->flags as $flag)
+                    <li wire:key="flag-{{ $flag->key }}">
+                        <a href="{{ $flag->url }}" wire:navigate class="flex items-center gap-4 px-5 py-3 hover:bg-zinc-50">
+                            <span @class([
+                                'flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                                'bg-rose-50 text-rose-700' => $flag->tone === 'danger',
+                                'bg-amber-50 text-amber-800' => $flag->tone === 'warning',
+                                'bg-sky-50 text-sky-700' => $flag->tone === 'info',
+                            ])>{{ $flag->count }}</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-medium text-zinc-900">{{ $flag->label }}</span>
+                                <span class="block text-xs text-zinc-500">{{ $flag->hint }}</span>
+                            </span>
+                            <flux:icon.chevron-right class="size-4 shrink-0 text-zinc-400" />
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
+
+    @if ($this->myTasks->isNotEmpty())
         <div class="rounded-xl border border-zinc-200 bg-white shadow-sm">
             <div class="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
                 <h3 class="text-sm font-semibold text-zinc-900">Your tasks</h3>

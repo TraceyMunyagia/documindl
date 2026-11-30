@@ -60,6 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -124,5 +125,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
         $this->forceFill(['current_business_id' => $business->getKey()])->save();
         $this->setRelation('currentBusiness', $business);
+    }
+
+    /** In-app notifications are always on; email can be switched off per category ("tasks", "reminders"). */
+    public function wantsEmail(string $category): bool
+    {
+        return (bool) data_get($this->notification_preferences, "email_{$category}", true);
     }
 }

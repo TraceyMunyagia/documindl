@@ -76,10 +76,10 @@ test('the command syncs every business', function () {
         ->and($theirs->fresh()->status)->toBe(InvoiceStatus::Overdue);
 });
 
-test('opening the invoices page brings statuses up to date', function () {
-    $invoice = invoiceDue($this->business, '2026-11-01');
-
-    $this->actingAs($this->business->owner)->get(route('invoices.index'))->assertOk();
-
-    expect($invoice->fresh()->status)->toBe(InvoiceStatus::Overdue);
+test('the scheduler runs the overdue sync, reminders and stuck-document check', function () {
+    $this->artisan('schedule:list')
+        ->expectsOutputToContain('documind:sync-overdue')
+        ->expectsOutputToContain('documind:send-reminders')
+        ->expectsOutputToContain('documind:process-pending --stuck')
+        ->assertSuccessful();
 });

@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Enums\TaskKind;
 use App\Enums\TaskStatus;
 use App\Models\Concerns\BelongsToBusiness;
+use App\Observers\TaskObserver;
 use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
+#[ObservedBy([TaskObserver::class])]
 class Task extends Model
 {
     use BelongsToBusiness;

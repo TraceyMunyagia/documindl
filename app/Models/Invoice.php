@@ -85,6 +85,16 @@ class Invoice extends Model
             $invoice->supplier_key = InvoiceKeys::supplier($invoice->supplier_name);
             $invoice->number_key = InvoiceKeys::number($invoice->invoice_number);
         });
+
+        // A new due date deserves its own reminders.
+        static::updated(function (Invoice $invoice): void {
+            if ($invoice->wasChanged('due_date')) {
+                SentReminder::withoutGlobalScopes()
+                    ->where('remindable_type', $invoice->getMorphClass())
+                    ->where('remindable_id', $invoice->getKey())
+                    ->delete();
+            }
+        });
     }
 
     /**

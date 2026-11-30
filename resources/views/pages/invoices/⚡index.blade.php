@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Invoices\SyncOverdueInvoices;
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Queries\InvoiceIndexQuery;
@@ -36,12 +35,9 @@ new #[Layout('layouts.documind')] #[Title('Invoices')] class extends Component
     #[Url(except: 'asc')]
     public string $direction = 'asc';
 
-    public function mount(SyncOverdueInvoices $syncOverdue): void
+        public function mount(): void
     {
         $this->authorize('viewAny', Invoice::class);
-
-        // Until the daily scheduled sync arrives in Week 12, bring statuses up to date on each visit.
-        $syncOverdue->handle(auth()->user()->currentBusiness);
     }
 
     public function updated(string $property): void

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\DocumentFileController;
+use App\Http\Controllers\OpenNotificationController;
 use App\Http\Controllers\SwitchBusinessController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('invoice')
             ->name('invoices.show');
         Route::livewire('tasks', 'pages::tasks.index')->name('tasks.index');
+        Route::livewire('notifications', 'pages::notifications.index')->name('notifications.index');
+        Route::get('notifications/{notification}/open', OpenNotificationController::class)
+            ->whereUuid('notification')
+            ->name('notifications.open');
     });
     Route::livewire('review', 'pages::review.index')->name('review.index');
     Route::livewire('documents/{document}/review', 'pages::review.show')
