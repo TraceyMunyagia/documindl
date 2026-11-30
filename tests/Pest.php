@@ -3,12 +3,15 @@
 use App\Enums\BusinessRole;
 use App\Jobs\ProcessDocument;
 use App\Models\Business;
+use App\Models\Category;
 use App\Models\Document;
 use App\Models\DocumentExtraction;
+use App\Models\Invoice;
 use App\Models\User;
 use App\Parsing\CsvReceiptParser;
 use App\Parsing\ParserRegistry;
 use App\Parsing\PlainTextParser;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -179,4 +182,33 @@ function countQueries(Closure $callback): int
     DB::disableQueryLog();
 
     return $count;
+}
+/** A fake Gemini reply whose text is $json, for the Insights interpreter. */
+function insightReply(array $json): PromiseInterface
+{
+    return Http::response([
+        'candidates' => [[
+            'content' => ['role' => 'model', 'parts' => [['text' => json_encode($json)]]],
+            'finishReason' => 'STOP',
+        ]],
+        'usageMetadata' => ['promptTokenCount' => 900, 'candidatesTokenCount' => 40, 'totalTokenCount' => 940],
+    ]);
+}
+
+function insightInvoice(Business $business, string $issued, int $cents, array $attributes = [], ?Category $category = null): Invoice
+{
+    $document = Document::factory()->for($business)->create(['category_id' => $category?->id]);
+
+    return Invoice::factory()->for($business)->for($document)->create(array_merge([
+        'issue_date' => $issued,
+        'due_date' => $issued,
+        'currency' => 'KES',
+        'total_cents' => $cents,
+        'tax_cents' => null,
+    ], $attributes));
+}
+
+function enableInsightsAi(): void
+{
+    config(['documind.ai.enabled' => true]);
 }

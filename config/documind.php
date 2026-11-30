@@ -41,6 +41,13 @@ return [
         ],
     ],
 
+    'insights' => [
+        'max_question_chars' => 300,
+        'per_minute' => 10,            // typed questions per user per minute
+        'daily_ai_questions' => 50,    // typed questions per user per day (suggestions don't count)
+        'history' => 15,               // past questions shown on the page
+        'keep_days' => 180,            // older questions are pruned
+    ],
     // Sidebar items. An item becomes a link as soon as its route exists.
     'navigation' => [
         ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'week' => null],

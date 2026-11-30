@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\InsightQuestion;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -37,3 +38,7 @@ Schedule::call(fn () => DB::table('notifications')
     ->delete())
     ->name('prune-read-notifications')
     ->weekly();
+Schedule::command('model:prune', ['--model' => [InsightQuestion::class]])
+    ->dailyAt('02:15')
+    ->timezone(config('documind.display_timezone'))
+    ->withoutOverlapping();

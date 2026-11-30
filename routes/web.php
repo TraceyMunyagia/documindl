@@ -22,6 +22,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('invoice')
             ->name('invoices.show');
         Route::livewire('tasks', 'pages::tasks.index')->name('tasks.index');
+        Route::livewire('insights', 'pages::insights.index')->name('insights.index');
         Route::livewire('notifications', 'pages::notifications.index')->name('notifications.index');
         Route::get('notifications/{notification}/open', OpenNotificationController::class)
             ->whereUuid('notification')

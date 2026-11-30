@@ -37,10 +37,15 @@ test('sections without routes yet are shown as coming soon', function () {
     $user = User::factory()->create();
     Business::factory()->for($user, 'owner')->create();
 
+    config()->set('documind.navigation', [
+        ...config('documind.navigation'),
+        ['label' => 'Reports', 'icon' => 'insights', 'route' => 'reports.index', 'active' => 'reports.*', 'week' => 99],
+    ]);
+
     actingAs($user->refresh())
         ->get(route('dashboard'))
-        ->assertSee('Wk 14')
-        ->assertDontSee('Wk 11');
+        ->assertSee('Wk 99')
+        ->assertDontSee('Wk 14');
 });
 
 test('the landing page offers login and registration', function () {
